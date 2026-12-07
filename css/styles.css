@@ -874,6 +874,10 @@ body.study-error .share-btn { display: none; }
 .page-footer strong { color: var(--gold2); }
 
 /* ── LOADING / ERROR STATES ── */
+html.study-loading .top-chrome,
+html.study-loading .page-footer,
+html.study-loading .main-workspace { visibility: hidden; }
+html.study-loading .app-loading { position: fixed; inset: 0; visibility: visible; }
 .app-loading, .app-error {
   flex: 1;
   display: flex;

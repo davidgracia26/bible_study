@@ -59,6 +59,10 @@ async function loadWeek() {
   WEEK_ID = weekId;
   let usedFallback = false;
 
+  const getJSON = url => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null, () => null);
+  const manifestP = getJSON('data/manifest.json');
+  const baseP = I18N.get() === 'en' ? null : getJSON(`data/${weekId}/${weekId}.json`);
+
   try {
     const loaded = await I18N.loadWeekJSON(weekId);
     DATA = loaded.data;
@@ -67,21 +71,15 @@ async function loadWeek() {
     // A translated week file may not have its own summary yet; show the
     // English one rather than dropping the Summary view for that language.
     if (!DATA.summary && !usedFallback) {
-      const baseRes = await fetch(`data/${weekId}/${weekId}.json`, { cache: 'no-cache' });
-      if (baseRes.ok) {
-        const base = await baseRes.json();
-        if (base.summary) DATA.summary = base.summary;
-      }
+      const base = await baseP;
+      if (base && base.summary) DATA.summary = base.summary;
     }
 
     // videoUrl is language-independent, so it lives only in manifest.json
     // rather than being duplicated into every translated week file.
-    const manifestRes = await fetch('data/manifest.json', { cache: 'no-cache' });
-    if (manifestRes.ok) {
-      const manifest = await manifestRes.json();
-      const entry = (manifest.weeks || []).find(w => w.id === weekId);
-      if (entry && entry.videoUrl) DATA.meta.videoUrl = entry.videoUrl;
-    }
+    const manifest = await manifestP;
+    const entry = manifest && (manifest.weeks || []).find(w => w.id === weekId);
+    if (entry && entry.videoUrl) DATA.meta.videoUrl = entry.videoUrl;
   } catch (err) {
     const notFound = err.status === 404;
     showAppError(
@@ -107,6 +105,7 @@ function plainText(html) {
 
 function showAppError(html, { detail, retry } = {}) {
   document.body.classList.add('study-error');
+  document.documentElement.classList.remove('study-loading');
   const stage = document.getElementById('q-stage');
   if (stage) {
     stage.className = 'q-stage';
@@ -179,6 +178,7 @@ function initPage(usedFallback, params) {
   current = viewIndexFromParams(params);
   render();
   syncUrl(false);
+  document.documentElement.classList.remove('study-loading');
 }
 
 /* ?q=<n> opens question n, ?v=<type> opens summary/passages/voices/prayer/
@@ -517,10 +517,12 @@ function render({ focusHeading = false } = {}) {
   }
 
   if (activePill) {
-    const pills = document.getElementById('section-pills');
-    if (pills.scrollWidth > pills.clientWidth) {
-      pills.scrollLeft = activePill.offsetLeft - (pills.clientWidth - activePill.offsetWidth) / 2;
-    }
+    requestAnimationFrame(() => {
+      const pills = document.getElementById('section-pills');
+      if (pills.scrollWidth > pills.clientWidth) {
+        pills.scrollLeft = activePill.offsetLeft - (pills.clientWidth - activePill.offsetWidth) / 2;
+      }
+    });
   }
 
   /* All-questions list (when visible) */

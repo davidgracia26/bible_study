@@ -22,25 +22,45 @@ const Share = (function () {
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   }
 
-  function open(url) {
+  let qrLoad = null;
+
+  function loadQR() {
+    if (typeof qrcode === 'function') return Promise.resolve();
+    if (!qrLoad) qrLoad = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = document.getElementById('qr-src').getAttribute('src');
+      s.onload = resolve;
+      s.onerror = () => { qrLoad = null; reject(new Error('qrcode.js failed to load')); };
+      document.head.appendChild(s);
+    });
+    return qrLoad;
+  }
+
+  async function open(url) {
+    const ready = await loadQR().then(() => true, () => false);
     if (!dialog) build();
-    const qr = qrcode(0, 'M');
-    qr.addData(url);
-    qr.make();
-    const svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
     dialog.querySelector('#share-title').textContent = I18N.t('shareScan');
     const qrEl = dialog.querySelector('#share-qr');
-    qrEl.innerHTML = svg;
-    const svgEl = qrEl.querySelector('svg');
-    svgEl.setAttribute('role', 'img');
-    svgEl.setAttribute('aria-label', I18N.t('shareQrLabel'));
+    qrEl.textContent = '';
+    if (ready) {
+      const qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      qrEl.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+      const svgEl = qrEl.querySelector('svg');
+      svgEl.setAttribute('role', 'img');
+      svgEl.setAttribute('aria-label', I18N.t('shareQrLabel'));
+    }
     dialog.querySelector('#share-url').textContent = url;
     dialog.querySelector('#share-close').textContent = I18N.t('close');
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
   }
 
   function mount(btn, getUrl) {
     if (!btn) return;
+    const warm = () => { loadQR().catch(() => {}); };
+    btn.addEventListener('pointerenter', warm, { once: true });
+    btn.addEventListener('focus', warm, { once: true });
     btn.addEventListener('click', () => open(getUrl()));
   }
 

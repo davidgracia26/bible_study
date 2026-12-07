@@ -168,7 +168,13 @@ function initPage(usedFallback, params) {
 
   document.getElementById('page-footer-text').innerHTML = DATA.meta.footer || '';
 
-  if (usedFallback) showFallbackNotice();
+  if (usedFallback) {
+    showFallbackNotice();
+    ['left-panel', 'q-stage', 'overview-section', 'chrome-title'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.lang = 'en';
+    });
+  }
 
   current = viewIndexFromParams(params);
   render();

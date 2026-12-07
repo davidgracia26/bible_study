@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://davidgracia26.github.io/bible_study/sitemap.xml

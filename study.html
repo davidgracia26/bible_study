@@ -26,6 +26,18 @@
         document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
       document.documentElement.classList.add('study-loading');
+      try {
+        var q = new URLSearchParams(location.search), w = q.get('week');
+        var l = q.get('lang') || localStorage.getItem('bs-lang') || 'en';
+        var urls = ['data/strings.json', 'data/languages.json', 'data/manifest.json'];
+        if (w && /^\d+_\d+_\d+$/.test(w) && /^[a-z]{2,3}(-[A-Za-z]+)?$/.test(l)) urls.push('data/' + w + '/' + w + (l === 'en' ? '' : '.' + l) + '.json');
+        if (urls.length > 3 && l !== 'en') urls.push('data/' + w + '/' + w + '.json');
+        urls.forEach(function (u) {
+          var el = document.createElement('link');
+          el.rel = 'preload'; el.as = 'fetch'; el.href = u; el.crossOrigin = 'anonymous';
+          document.head.appendChild(el);
+        });
+      } catch (e) {}
     })();
   </script>
   <script defer src="js/i18n.js?v=5efb2b88"></script>

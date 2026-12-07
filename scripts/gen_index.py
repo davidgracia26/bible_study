@@ -1,14 +1,8 @@
 """Generate data/index.json and data/index.<lang>.json (landing card fields per week) from data/manifest.json."""
 import json
 import re
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
-
-
-def load(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+from common import DATA, load, week_ids
 
 
 def card(wid, code):
@@ -26,7 +20,7 @@ def card(wid, code):
 
 
 def main():
-    ids = [w["id"] for w in load(DATA / "manifest.json")["weeks"]]
+    ids = week_ids()
     codes = [l["code"] for l in load(DATA / "languages.json")["languages"]]
     keep = set()
     for code in dict.fromkeys(["en", *codes]):

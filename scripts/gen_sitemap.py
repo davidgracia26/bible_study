@@ -1,14 +1,9 @@
 """Generate sitemap.xml and robots.txt from data/manifest.json."""
-import json
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-BASE = "https://davidgracia26.github.io/bible_study"
+from common import BASE, ROOT, week_ids
 
 
 def main():
-    ids = [w["id"] for w in json.loads((ROOT / "data/manifest.json").read_text(encoding="utf-8"))["weeks"]]
-    urls = [f"{BASE}/"] + [f"{BASE}/s/{i}.html" for i in ids]
+    urls = [f"{BASE}/"] + [f"{BASE}/s/{i}.html" for i in week_ids()]
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

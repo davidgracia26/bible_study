@@ -56,6 +56,26 @@ const I18N = (function () {
 
   function get() { return current; }
 
+  /* Fetches JSON; resolves to null when the file is missing or invalid. */
+  const getJSON = url => fetch(url, NC).then(r => r.ok ? r.json() : null, () => null);
+
+  /* Adds ?lang=<code> to a URL for non-English languages, else removes it. */
+  function withLang(url) {
+    if (current !== 'en') url.searchParams.set('lang', current);
+    else url.searchParams.delete('lang');
+    return url;
+  }
+
+  /* Fills data-i18n (text), data-i18n-aria, data-i18n-title and data-i18n-ph
+     (placeholder) attributes from the current language. */
+  function apply(root = document) {
+    const each = (attr, fn) => root.querySelectorAll(`[${attr}]`).forEach(el => fn(el, t(el.getAttribute(attr))));
+    each('data-i18n', (el, s) => { el.textContent = s; });
+    each('data-i18n-aria', (el, s) => el.setAttribute('aria-label', s));
+    each('data-i18n-title', (el, s) => { el.title = s; });
+    each('data-i18n-ph', (el, s) => { el.placeholder = s; });
+  }
+
   function set(code) {
     try { localStorage.setItem('bs-lang', code); } catch (e) {}
     const url = new URL(location.href);
@@ -112,5 +132,5 @@ const I18N = (function () {
     mountEl.appendChild(select);
   }
 
-  return { init, t, get, set, localize, loadWeekJSON, buildSwitcher };
+  return { init, t, get, set, localize, loadWeekJSON, buildSwitcher, getJSON, withLang, apply };
 })();

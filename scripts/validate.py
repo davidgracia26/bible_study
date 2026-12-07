@@ -1,11 +1,8 @@
 """Validate manifest, week JSON structure, translation parity, and question/summary style. Exit 1 on errors."""
-import json
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+from common import DATA, ROOT, load as read_json
 WEEK_ID = re.compile(r"^\d{1,2}_\d{1,2}_\d{2}$")
 TOP_KEYS = {"meta", "sections", "questions", "passages", "scholars", "prayer"}
 STYLE_FROM = "10_4_26"
@@ -22,7 +19,7 @@ def plain(s):
 
 def load(path, errors):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return read_json(path)
     except (OSError, ValueError) as e:
         errors.append(f"{path.relative_to(ROOT)}: {e}")
 

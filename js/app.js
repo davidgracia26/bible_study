@@ -59,9 +59,8 @@ async function loadWeek() {
   WEEK_ID = weekId;
   let usedFallback = false;
 
-  const getJSON = url => fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null, () => null);
-  const manifestP = getJSON('data/manifest.json');
-  const baseP = I18N.get() === 'en' ? null : getJSON(`data/${weekId}/${weekId}.json`);
+  const manifestP = I18N.getJSON('data/manifest.json');
+  const baseP = I18N.get() === 'en' ? null : I18N.getJSON(`data/${weekId}/${weekId}.json`);
 
   try {
     const loaded = await I18N.loadWeekJSON(weekId);
@@ -129,14 +128,8 @@ function baseTitle() {
 }
 
 function updatePageTitle(view) {
-  let label = '';
-  if (view.type === 'question') label = `${I18N.t('question')} ${DATA.questions[view.qIndex].n}`;
-  else if (view.type === 'summary') label = I18N.t('sermonSummary');
-  else if (view.type === 'passages') label = I18N.t('scripturePassages');
-  else if (view.type === 'voices') label = I18N.t('voicesForDiscussion');
-  else if (view.type === 'prayer') label = I18N.t('prayer');
-  else if (view.type === 'allquestions') label = I18N.t('allQuestions');
-  document.title = label ? `${label} · ${baseTitle()}` : baseTitle();
+  const label = view.type === 'question' ? `${I18N.t('question')} ${DATA.questions[view.qIndex].n}` : I18N.t(VIEW_TITLES[view.type]);
+  document.title = `${label} · ${baseTitle()}`;
 }
 
 /* ════════════════════════════════════════
@@ -213,40 +206,10 @@ window.addEventListener('popstate', () => {
   render();
 });
 
-/* Translate the bits of chrome that are static HTML (not injected per-view). */
+/* Translate the static HTML chrome (data-i18n attributes). */
 function applyStaticStrings() {
-  const set = (id, text) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-  };
+  I18N.apply();
   document.title = I18N.t('loadingStudy');
-  set('home-btn-label', I18N.t('home'));
-  set('app-loading', I18N.t('loadingStudy'));
-  set('chrome-video-link-label', I18N.t('watchSermon'));
-  set('btn-prev-label', I18N.t('prev'));
-  set('btn-next-label', I18N.t('next'));
-  set('chrome-video-link-hint', ` (${I18N.t('opensNewTab')})`);
-  set('skip-link', I18N.t('skipToContent'));
-  set('share-btn-label', I18N.t('share'));
-  const setAria = (id, key) => {
-    const el = document.getElementById(id);
-    if (el) el.setAttribute('aria-label', I18N.t(key));
-  };
-  setAria('section-pills', 'studySections');
-  setAria('font-controls', 'fontSize');
-  setAria('q-dots', 'questionsLabel');
-  setAria('left-panel', 'passagesPanel');
-  setAria('font-btn-smaller', 'smaller');
-  setAria('font-btn-larger', 'larger');
-  const homeBtn = document.getElementById('home-btn');
-  if (homeBtn) homeBtn.title = I18N.t('backToHome');
-  const themeBtn = document.getElementById('theme-toggle-btn');
-  if (themeBtn) themeBtn.title = I18N.t('toggleTheme');
-  const smallerBtn = document.getElementById('font-btn-smaller');
-  if (smallerBtn) smallerBtn.title = I18N.t('smaller');
-  const largerBtn = document.getElementById('font-btn-larger');
-  if (largerBtn) largerBtn.title = I18N.t('larger');
-  set('menu-toggle-label', I18N.t('settings'));
   applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
 }
 
@@ -266,14 +229,12 @@ function showFallbackNotice() {
    Prayer. Prev/Next step through all of it.
 ════════════════════════════════════════ */
 function buildViews() {
-  const hasVoices = Object.keys(DATA.scholars || {}).length > 0;
   VIEWS = [];
   if (hasSummary()) VIEWS.push({ type: 'summary' });
   VIEWS.push({ type: 'passages' });
   DATA.questions.forEach((q, i) => VIEWS.push({ type: 'question', qIndex: i }));
-  if (hasVoices) VIEWS.push({ type: 'voices' });
-  VIEWS.push({ type: 'prayer' });
-  VIEWS.push({ type: 'allquestions' });
+  if (Object.keys(DATA.scholars || {}).length) VIEWS.push({ type: 'voices' });
+  VIEWS.push({ type: 'prayer' }, { type: 'allquestions' });
 }
 
 function hasSummary() {
@@ -282,21 +243,14 @@ function hasSummary() {
 }
 
 function buildSectionPills() {
-  const hasVoices = Object.keys(DATA.scholars || {}).length > 0;
-  let html = '';
-  if (hasSummary()) {
-    html += `<button type="button" onclick="jumpToSection('summary')" data-target="summary">${I18N.t('summary')}</button>`;
-  }
-  html += `<button type="button" onclick="jumpToSection('passages')" data-target="passages">${I18N.t('passages')}</button>`;
-  DATA.sections.forEach((sec, i) => {
-    html += `<button type="button" onclick="jumpToSection('${i}')" data-target="${i}">${sec.label}</button>`;
-  });
-  if (hasVoices) {
-    html += `<button type="button" onclick="jumpToSection('voices')" data-target="voices">${I18N.t('voices')}</button>`;
-  }
-  html += `<button type="button" onclick="jumpToSection('prayer')" data-target="prayer">${I18N.t('prayer')}</button>`;
-  html += `<button type="button" class="list-toggle-btn" onclick="jumpToSection('allquestions')" data-target="allquestions"><span class="ltb-text">${I18N.t('allQuestions')}</span> <span aria-hidden="true">&#9776;</span></button>`;
-  document.getElementById('section-pills').innerHTML = html;
+  const pill = (target, label, cls) =>
+    `<button type="button"${cls ? ` class="${cls}"` : ''} onclick="jumpToSection('${target}')" data-target="${target}">${label}</button>`;
+  const typed = type => VIEWS.some(v => v.type === type) ? pill(type, I18N.t(type)) : '';
+  document.getElementById('section-pills').innerHTML =
+    typed('summary') + typed('passages') +
+    DATA.sections.map((sec, i) => pill(i, sec.label)).join('') +
+    typed('voices') + typed('prayer') +
+    pill('allquestions', `<span class="ltb-text">${I18N.t('allQuestions')}</span> <span aria-hidden="true">&#9776;</span>`, 'list-toggle-btn');
 }
 
 function allQuestionsHTML() {
@@ -333,7 +287,7 @@ function summaryHTML() {
         <div>
           <div class="sum-point-title">${pt.title || ''}</div>
           <div class="sum-point-text">${pt.text || ''}</div>
-          ${pt.ref ? `<div class="sum-point-ref"><span>${pt.ref}</span></div>` : ''}
+          ${pt.ref ? `<div class="sum-point-ref">${refChips([pt.ref])}</div>` : ''}
         </div>
       </div>`;
   });
@@ -355,41 +309,48 @@ function stageHeading(text) {
   return `<div class="q-num-large" role="heading" aria-level="2" tabindex="-1">${text}</div>`;
 }
 
+const refChips = refs => refs.map(r => `<span>${r}</span>`).join('');
+
+function passageCard(p) {
+  return `
+    <div class="passage-card">
+      <div class="p-ref"><a href="${p.link}" target="_blank" rel="noopener">${p.ref}${newTabHint()}</a></div>
+      <div class="p-text">${p.text}</div>
+      <div class="p-trans">${DATA.meta.translation || 'NIV'}</div>
+    </div>`;
+}
+
+function scholarCard(s, label, attr) {
+  return `
+    <div class="scholar-card">
+      <div class="s-label">${label}</div>
+      <div class="s-quote">&ldquo;${s.quote}&rdquo;</div>
+      <div class="s-attr">&#x2014; ${attr}</div>
+    </div>`;
+}
+
+const scholarWho = s => `${s.name}${s.role ? ' &nbsp;&middot;&nbsp; ' + s.role : ''}`;
+
 function passagesHTML() {
-  let html = '';
-  Object.values(DATA.passages || {}).forEach(p => {
-    html += `
-      <div class="sp-passage-card">
-        <div class="sp-ref"><a href="${p.link}" target="_blank" rel="noopener">${p.ref}${newTabHint()}</a></div>
-        <div class="sp-text">${p.text}</div>
-        <div class="sp-trans">${DATA.meta.translation || 'NIV'}</div>
-      </div>`;
-  });
-  return html;
+  return Object.values(DATA.passages || {}).map(passageCard).join('');
 }
 
 function voicesHTML() {
-  let html = '';
-  Object.values(DATA.scholars || {}).forEach(s => {
-    html += `
-      <div class="sp-scholar-card">
-        <div class="sp-s-label">${s.name}${s.role ? ' &nbsp;&middot;&nbsp; ' + s.role : ''}</div>
-        <div class="sp-s-quote">&ldquo;${s.quote}&rdquo;</div>
-        <div class="sp-s-attr">&#x2014; ${s.name}</div>
-      </div>`;
-  });
-  return html;
+  return Object.values(DATA.scholars || {}).map(s => scholarCard(s, scholarWho(s), s.name)).join('');
 }
 
 function prayerHTML() {
   const prayer = DATA.prayer || {};
   return `
-    <div class="sp-prayer-block">
-      <div class="sp-prayer-label">${prayer.label || 'Closing Prayer'}</div>
-      <div class="sp-prayer-text">${prayer.text || ''}</div>
-      <div class="sp-prayer-source">${prayer.source || ''}</div>
+    <div class="prayer-card">
+      <div class="pc-label">${prayer.label || 'Closing Prayer'}</div>
+      <div class="pc-text">${prayer.text || ''}</div>
+      <div class="pc-source">${prayer.source || ''}</div>
     </div>`;
 }
+
+const VIEW_TITLES = { summary: 'sermonSummary', passages: 'scripturePassages', voices: 'voicesForDiscussion', prayer: 'prayer', allquestions: 'allQuestions' };
+const VIEW_HTML = { summary: summaryHTML, passages: passagesHTML, voices: voicesHTML, prayer: prayerHTML, allquestions: allQuestionsHTML };
 
 /* ════════════════════════════════════════
    OVERVIEW (auto-generated print view)
@@ -415,13 +376,12 @@ function buildOverview() {
       </div>`;
     DATA.questions.forEach(q => {
       if (q.section !== sIdx) return;
-      const refsHTML = q.refs.map(r => `<span>${r}</span>`).join('');
       html += `
         <div class="overview-q-card">
           <div class="oq-num">${q.n}</div>
           <div>
             <div class="oq-text">${q.text}</div>
-            <div class="oq-refs">${refsHTML}</div>
+            <div class="oq-refs">${refChips(q.refs)}</div>
           </div>
         </div>`;
     });
@@ -453,12 +413,11 @@ function render({ focusHeading = false } = {}) {
     leftPanel.classList.remove('hidden');
     renderLeftPanel(q);
 
-    const refsHTML = q.refs.map(r => `<span>${r}</span>`).join('');
     stage.className = 'q-stage';
     stage.innerHTML = `
       ${stageHeading(`${I18N.t('question')} ${q.n}`)}
       <div class="q-text-main">${q.text}</div>
-      <div class="q-refs">${refsHTML}</div>
+      <div class="q-refs">${refChips(q.refs)}</div>
       <button type="button" class="copy-link-btn" onclick="copyQuestionLink(${q.n}, this)" title="${I18N.t('copyLink')}">
         <span class="clb-icon" aria-hidden="true">&#128279;</span> <span class="clb-label" role="status" aria-live="polite">${I18N.t('copyLink')}</span>
       </button>
@@ -467,33 +426,16 @@ function render({ focusHeading = false } = {}) {
   } else {
     leftPanel.classList.add('hidden');
     stage.className = 'q-stage list-view';
-    if (view.type === 'summary') {
-      stage.innerHTML = `${stageHeading(I18N.t('sermonSummary'))}${summaryHTML()}`;
-      totalEl.textContent = I18N.t('sermonSummary');
-    } else if (view.type === 'passages') {
-      stage.innerHTML = `${stageHeading(I18N.t('scripturePassages'))}${passagesHTML()}`;
-      totalEl.textContent = I18N.t('scripturePassages');
-    } else if (view.type === 'voices') {
-      stage.innerHTML = `${stageHeading(I18N.t('voicesForDiscussion'))}${voicesHTML()}`;
-      totalEl.textContent = I18N.t('voicesForDiscussion');
-    } else if (view.type === 'prayer') {
-      stage.innerHTML = `${stageHeading(I18N.t('prayer'))}${prayerHTML()}`;
-      totalEl.textContent = I18N.t('prayer');
-    } else if (view.type === 'allquestions') {
-      stage.innerHTML = `${stageHeading(I18N.t('allQuestions'))}${allQuestionsHTML()}`;
-      totalEl.textContent = I18N.t('allQuestions');
-    }
+    const title = I18N.t(VIEW_TITLES[view.type]);
+    stage.innerHTML = stageHeading(title) + VIEW_HTML[view.type]();
+    totalEl.textContent = title;
   }
 
   /* Dots (questions only) */
-  let dotsHTML = '';
-  DATA.questions.forEach((_, i) => {
-    let cls = 'q-dot';
-    let cur = '';
-    if (view.type === 'question' && i === view.qIndex) { cls += ' active'; cur = ' aria-current="true"'; }
-    dotsHTML += `<button type="button" class="${cls}" onclick="goToQuestion(${i})" title="Q${i+1}" aria-label="${I18N.t('goToQuestion')} ${i+1}"${cur}></button>`;
-  });
-  dotsEl.innerHTML = dotsHTML;
+  dotsEl.innerHTML = DATA.questions.map((_, i) => {
+    const active = view.type === 'question' && i === view.qIndex;
+    return `<button type="button" class="q-dot${active ? ' active' : ''}" onclick="goToQuestion(${i})" title="Q${i+1}" aria-label="${I18N.t('goToQuestion')} ${i+1}"${active ? ' aria-current="true"' : ''}></button>`;
+  }).join('');
 
   /* Nav buttons */
   document.getElementById('btn-prev').disabled = current === 0;
@@ -503,18 +445,16 @@ function render({ focusHeading = false } = {}) {
     : `${I18N.t('next')} <span class="arrow" aria-hidden="true">&#8594;</span>`;
 
   /* Section pills */
-  document.querySelectorAll('.section-pills button[data-target]').forEach(btn => {
-    btn.classList.remove('active');
-    btn.removeAttribute('aria-current');
-  });
   const activeTarget = view.type === 'question'
     ? String(DATA.questions[view.qIndex].section)
     : view.type;
-  const activePill = document.querySelector(`.section-pills button[data-target="${activeTarget}"]`);
-  if (activePill) {
-    activePill.classList.add('active');
-    activePill.setAttribute('aria-current', 'true');
-  }
+  let activePill = null;
+  document.querySelectorAll('.section-pills button[data-target]').forEach(btn => {
+    const on = btn.dataset.target === activeTarget;
+    btn.classList.toggle('active', on);
+    if (on) { btn.setAttribute('aria-current', 'true'); activePill = btn; }
+    else btn.removeAttribute('aria-current');
+  });
 
   if (activePill) {
     requestAnimationFrame(() => {
@@ -524,16 +464,6 @@ function render({ focusHeading = false } = {}) {
       }
     });
   }
-
-  /* All-questions list (when visible) */
-  document.querySelectorAll('.list-q-item').forEach((el, i) => {
-    el.classList.remove('active-item');
-    el.removeAttribute('aria-current');
-    if (view.type === 'question' && i === view.qIndex) {
-      el.classList.add('active-item');
-      el.setAttribute('aria-current', 'true');
-    }
-  });
 
   /* New view: start at the top (stacked layout scrolls the page; wide layout scrolls the stage) */
   if (hasRendered) {
@@ -564,38 +494,11 @@ function renderLeftPanel(q) {
   document.getElementById('left-part-badge').textContent = sec.label;
   document.getElementById('left-part-name').innerHTML = sec.name;
 
-  let leftHTML = '';
-
-  const seenPassages = new Set();
-  q.passages.forEach(key => {
-    if (seenPassages.has(key)) return;
-    seenPassages.add(key);
-    const p = DATA.passages[key];
-    if (!p) return;
-    leftHTML += `
-      <div class="passage-block">
-        <div class="p-ref"><a href="${p.link}" target="_blank" rel="noopener">${p.ref}${newTabHint()}</a></div>
-        <div class="p-text">${p.text}</div>
-        <div class="p-trans">${DATA.meta.translation || 'NIV'}</div>
-      </div>`;
-  });
-
-  if (q.scholars && q.scholars.length) {
-    q.scholars.forEach(key => {
-      const s = DATA.scholars[key];
-      if (!s) return;
-      leftHTML += `
-        <div class="scholar-block">
-          <div class="s-label">${I18N.t('voiceForDiscussion')}</div>
-          <div class="s-quote">&ldquo;${s.quote}&rdquo;</div>
-          <div class="s-attr">&#x2014; ${s.name}${s.role ? ' &nbsp;&middot;&nbsp; ' + s.role : ''}</div>
-        </div>`;
-    });
-  }
-
-  if (!leftHTML) {
-    leftHTML = `<div class="no-scholar">${I18N.t('noCitation')}</div>`;
-  }
+  const passages = [...new Set(q.passages)].map(key => DATA.passages[key]).filter(Boolean);
+  const scholars = (q.scholars || []).map(key => DATA.scholars[key]).filter(Boolean);
+  const leftHTML = passages.map(passageCard).join('')
+    + scholars.map(s => scholarCard(s, I18N.t('voiceForDiscussion'), scholarWho(s))).join('')
+    || `<div class="no-scholar">${I18N.t('noCitation')}</div>`;
 
   document.getElementById('left-body').innerHTML = leftHTML;
 }
@@ -605,19 +508,13 @@ function renderLeftPanel(q) {
 ════════════════════════════════════════ */
 function questionLinkUrl(n) {
   const url = new URL(`s/${WEEK_ID}.html`, location.href);
-  url.searchParams.set('q', n);
-  const lang = I18N.get();
-  if (lang && lang !== 'en') url.searchParams.set('lang', lang);
-  else url.searchParams.delete('lang');
-  return url.toString();
+  if (n) url.searchParams.set('q', n);
+  return I18N.withLang(url).toString();
 }
 
 function currentPageUrl() {
   const view = VIEWS[current];
-  if (view && view.type === 'question') return questionLinkUrl(DATA.questions[view.qIndex].n);
-  const url = new URL(questionLinkUrl(0));
-  url.searchParams.delete('q');
-  return url.toString();
+  return questionLinkUrl(view && view.type === 'question' ? DATA.questions[view.qIndex].n : 0);
 }
 
 function copyQuestionLink(n, btn) {
@@ -635,8 +532,7 @@ function copyToClipboard(text) {
 function fallbackCopy(text) {
   const textarea = document.createElement('textarea');
   textarea.value = text;
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
+  textarea.style.cssText = 'position:fixed;opacity:0';
   document.body.appendChild(textarea);
   textarea.select();
   try { document.execCommand('copy'); } catch (e) {}
@@ -676,11 +572,8 @@ function nextQ(opts) { showView(Math.min(VIEWS.length - 1, current + 1), opts); 
 function prevQ(opts) { showView(Math.max(0, current - 1), opts); }
 
 function jumpToSection(target) {
-  if (target === 'summary' || target === 'passages' || target === 'voices' || target === 'prayer' || target === 'allquestions') {
-    showView(VIEWS.findIndex(v => v.type === target));
-    return;
-  }
-  goToQuestion(SECTION_Q_START[Number(target)]);
+  if (isNaN(target)) showView(VIEWS.findIndex(v => v.type === target));
+  else goToQuestion(SECTION_Q_START[Number(target)]);
 }
 
 /* ════════════════════════════════════════
@@ -758,40 +651,22 @@ document.addEventListener('keydown', e => {
    Vertical scrolling is left untouched.
 ════════════════════════════════════════ */
 (function() {
-  const SWIPE_MIN_DISTANCE = 50;   // px, minimum horizontal travel to count as a swipe
-  const SWIPE_MAX_DURATION = 600;  // ms, ignore slow drags
-  let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
-  let tracking = false;
-
-  function onTouchStart(e) {
-    if (e.touches.length !== 1) { tracking = false; return; }
-    const t = e.touches[0];
-    touchStartX = t.clientX;
-    touchStartY = t.clientY;
-    touchStartTime = Date.now();
-    tracking = true;
-  }
-
-  function onTouchEnd(e) {
-    if (!tracking) return;
-    tracking = false;
-    const t = e.changedTouches[0];
-    if (!t) return;
-    const dx = t.clientX - touchStartX;
-    const dy = t.clientY - touchStartY;
-    const dt = Date.now() - touchStartTime;
-    if (dt > SWIPE_MAX_DURATION) return;
-    if (Math.abs(dx) < SWIPE_MIN_DISTANCE) return;
-    if (Math.abs(dx) < Math.abs(dy) * 1.5) return; // mostly vertical, treat as scroll
-    if (!DATA) return;
-    if (dx < 0) nextQ(); else prevQ();
-  }
-
+  const MIN_DISTANCE = 50;   // px, minimum horizontal travel to count as a swipe
+  const MAX_DURATION = 600;  // ms, ignore slow drags
+  let start = null;
   const workspace = document.getElementById('main-workspace');
-  if (workspace) {
-    workspace.addEventListener('touchstart', onTouchStart, { passive: true });
-    workspace.addEventListener('touchend', onTouchEnd, { passive: true });
-  }
+  workspace.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    start = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, time: Date.now() } : null;
+  }, { passive: true });
+  workspace.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], s = start;
+    start = null;
+    if (!s || !t || !DATA || Date.now() - s.time > MAX_DURATION) return;
+    const dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (Math.abs(dx) < MIN_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return; // too short, or mostly vertical (scroll)
+    if (dx < 0) nextQ(); else prevQ();
+  }, { passive: true });
 })();
 
 /* ════════════════════════════════════════

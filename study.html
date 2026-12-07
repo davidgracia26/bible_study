@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bible Study</title>
-  <link rel="stylesheet" href="css/styles.css?v=12b0169d" />
+  <link rel="stylesheet" href="css/styles.css?v=5b9c764a" />
   <meta name="description" content="Weekly Bible study discussion guide from the Ordinary Glory series." />
   <meta name="theme-color" content="#000000" />
   <meta property="og:type" content="website" />
@@ -40,51 +40,51 @@
       } catch (e) {}
     })();
   </script>
-  <script defer src="js/i18n.js?v=5efb2b88"></script>
-  <script type="text/plain" id="qr-src" src="js/qrcode.js?v=4c79be16"></script>
-  <script defer src="js/share.js?v=83e0811f"></script>
-  <script defer src="js/app.js?v=461f4b9c"></script>
+  <script defer src="js/i18n.js?v=4dd4e6c0"></script>
+  <script type="text/plain" id="qr-src" src="js/qrcode.js?v=20540a23"></script>
+  <script defer src="js/share.js?v=31bf21df"></script>
+  <script defer src="js/app.js?v=09fb6683"></script>
 </head>
 <body class="study-body">
 
-<a class="skip-link" id="skip-link" href="#q-stage">Skip to content</a>
+<a class="skip-link" id="skip-link" href="#q-stage" data-i18n="skipToContent">Skip to content</a>
 
 <!-- ════════════════════════════════════════
      TOP CHROME
 ════════════════════════════════════════ -->
 <header class="top-chrome" id="top-chrome">
-  <a class="home-btn" id="home-btn" href="index.html" title="Back to home"><span class="arrow" aria-hidden="true">&#8592;</span> <span id="home-btn-label">Home</span></a>
+  <a class="home-btn" id="home-btn" href="index.html" title="Back to home" data-i18n-title="backToHome"><span class="arrow" aria-hidden="true">&#8592;</span> <span data-i18n="home">Home</span></a>
 
   <div class="chrome-title">
     <div class="eyebrow" id="chrome-eyebrow"></div>
     <h1 id="chrome-title"></h1>
   </div>
 
-  <button type="button" class="menu-toggle-btn" id="menu-toggle-btn" aria-expanded="false" aria-controls="chrome-menu"><span aria-hidden="true">&#9881;</span> <span id="menu-toggle-label">Settings</span></button>
+  <button type="button" class="menu-toggle-btn" id="menu-toggle-btn" aria-expanded="false" aria-controls="chrome-menu"><span aria-hidden="true">&#9881;</span> <span data-i18n="settings">Settings</span></button>
 
   <div class="chrome-actions">
     <a class="video-link hidden" id="chrome-video-link" href="#" target="_blank" rel="noopener">
-      <span class="video-link-icon" aria-hidden="true">&#9658;</span> <span id="chrome-video-link-label"></span><span class="sr-only" id="chrome-video-link-hint"></span>
+      <span class="video-link-icon" aria-hidden="true">&#9658;</span> <span data-i18n="watchSermon"></span><span class="sr-only"> (<span data-i18n="opensNewTab"></span>)</span>
     </a>
-    <button type="button" class="share-btn" id="share-btn"><span aria-hidden="true">&#9638;</span> <span id="share-btn-label">Share</span></button>
+    <button type="button" class="share-btn" id="share-btn"><span aria-hidden="true">&#9638;</span> <span data-i18n="share">Share</span></button>
   </div>
 
   <div class="chrome-menu" id="chrome-menu">
-    <div class="font-controls" id="font-controls" role="group" aria-label="Font size">
+    <div class="font-controls" id="font-controls" role="group" aria-label="Font size" data-i18n-aria="fontSize">
       <span aria-hidden="true">Aa</span>
-      <button class="font-btn" id="font-btn-smaller" onclick="adjustFont(-1)" title="Smaller">&#8722;</button>
-      <button class="font-btn" id="font-btn-larger" onclick="adjustFont(1)"  title="Larger">&#43;</button>
+      <button class="font-btn" id="font-btn-smaller" onclick="adjustFont(-1)" title="Smaller" aria-label="Smaller" data-i18n-title="smaller" data-i18n-aria="smaller">&#8722;</button>
+      <button class="font-btn" id="font-btn-larger" onclick="adjustFont(1)"  title="Larger" aria-label="Larger" data-i18n-title="larger" data-i18n-aria="larger">&#43;</button>
     </div>
 
     <div class="lang-switcher" id="lang-switcher"></div>
 
-    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light / dark mode">
+    <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light / dark mode" data-i18n-title="toggleTheme">
       <span class="theme-icon" id="theme-icon" aria-hidden="true">&#9790;</span>
       <span id="theme-label">Dark</span>
     </button>
   </div>
 
-  <nav class="section-pills" id="section-pills" aria-label="Study sections">
+  <nav class="section-pills" id="section-pills" aria-label="Study sections" data-i18n-aria="studySections">
     <!-- injected by JS (includes the All Questions toggle as the last pill) -->
   </nav>
 </header>
@@ -96,7 +96,7 @@
 <div class="workspace">
 
   <!-- LEFT PANEL -->
-  <aside class="left-panel" id="left-panel" aria-label="Passages and voices for this question">
+  <aside class="left-panel" id="left-panel" aria-label="Passages and voices for this question" data-i18n-aria="passagesPanel">
     <div class="left-panel-header" id="left-header">
       <div class="part-badge" id="left-part-badge"></div>
       <div class="part-name" id="left-part-name"></div>
@@ -109,21 +109,21 @@
   <!-- RIGHT PANEL -->
   <div class="right-panel">
     <div class="q-counter-bar">
-      <div class="q-dots" id="q-dots" role="group" aria-label="Questions"></div>
+      <div class="q-dots" id="q-dots" role="group" aria-label="Questions" data-i18n-aria="questionsLabel"></div>
       <div class="q-of-total" id="q-of-total" role="status" aria-live="polite" aria-atomic="true"></div>
     </div>
 
     <div class="q-stage" id="q-stage" tabindex="-1">
-      <div class="app-loading" id="app-loading" role="status">Loading study&hellip;</div>
+      <div class="app-loading" role="status" data-i18n="loadingStudy">Loading study&hellip;</div>
       <noscript><div class="app-loading">Enable JavaScript to view this study.</div></noscript>
     </div>
 
     <div class="q-nav-bar">
       <button class="nav-btn" id="btn-prev" onclick="prevQ()" disabled>
-        <span class="arrow" aria-hidden="true">&#8592;</span> <span id="btn-prev-label">Prev</span>
+        <span class="arrow" aria-hidden="true">&#8592;</span> <span data-i18n="prev">Prev</span>
       </button>
       <button class="nav-btn primary" id="btn-next" onclick="nextQ()">
-        <span id="btn-next-label">Next</span> <span class="arrow" aria-hidden="true">&#8594;</span>
+        <span data-i18n="next">Next</span> <span class="arrow" aria-hidden="true">&#8594;</span>
       </button>
     </div>
   </div>

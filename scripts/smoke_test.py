@@ -103,6 +103,11 @@ def check_study(browser, base, wid, code, problems):
     page.go_back()
     if page.evaluate("VIEWS[current].type") == "allquestions":
         problems.append(f"{label}: Back did not leave last view")
+    page.click("#share-btn")
+    try:
+        page.wait_for_selector("#share-qr svg path", timeout=5000)
+    except Exception:
+        problems.append(f"{label}: share dialog rendered no QR code")
     ctx.close()
 
 

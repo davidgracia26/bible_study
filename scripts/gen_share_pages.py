@@ -1,11 +1,8 @@
 """Generate s/<week_id>.html share stubs (OG meta + redirect to study.html) from data/manifest.json."""
 import html
-import json
 import re
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-BASE = "https://davidgracia26.github.io/bible_study"
+from common import BASE, ROOT, load, week_ids
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
@@ -43,13 +40,11 @@ def plain(s):
 
 
 def main():
-    weeks = json.loads((ROOT / "data/manifest.json").read_text(encoding="utf-8"))["weeks"]
     out = ROOT / "s"
     out.mkdir(exist_ok=True)
     ids = set()
-    for w in weeks:
-        wid = w["id"]
-        d = json.loads((ROOT / f"data/{wid}/{wid}.json").read_text(encoding="utf-8"))
+    for wid in week_ids():
+        d = load(ROOT / f"data/{wid}/{wid}.json")
         m = d["meta"]
         name = plain(f"{m.get('title', '')} {m.get('titleHighlight', '')}")
         title = " | ".join(x for x in (plain(m.get("series")), name) if x)

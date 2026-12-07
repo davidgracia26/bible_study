@@ -25,7 +25,7 @@ const Share = (function () {
   let qrLoad = null;
 
   function loadQR() {
-    if (typeof qrcode === 'function') return Promise.resolve();
+    if (typeof QR === 'object') return Promise.resolve();
     if (!qrLoad) qrLoad = new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = document.getElementById('qr-src').getAttribute('src');
@@ -43,10 +43,7 @@ const Share = (function () {
     const qrEl = dialog.querySelector('#share-qr');
     qrEl.textContent = '';
     if (ready) {
-      const qr = qrcode(0, 'M');
-      qr.addData(url);
-      qr.make();
-      qrEl.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+      qrEl.innerHTML = QR.svg(url);
       const svgEl = qrEl.querySelector('svg');
       svgEl.setAttribute('role', 'img');
       svgEl.setAttribute('aria-label', I18N.t('shareQrLabel'));

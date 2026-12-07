@@ -1,9 +1,11 @@
 """Browser smoke test: every language on the landing page, every week x language on the study page.
 Run: uv run --with playwright python scripts/smoke_test.py [--headed]
+Set BROWSER_CHANNEL (default msedge) to use another installed browser, e.g. chrome in CI.
 """
 import functools
 import http.server
 import json
+import os
 import sys
 import threading
 from pathlib import Path
@@ -111,7 +113,7 @@ def main():
     problems = []
     srv, base = serve()
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="msedge", headless=not headed)
+        browser = p.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL", "msedge"), headless=not headed)
         for code in codes:
             check_landing(browser, base, code, weeks, problems)
         for wid in weeks:

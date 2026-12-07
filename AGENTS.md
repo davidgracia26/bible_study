@@ -84,6 +84,8 @@ Open `http://localhost:8000/index.html` and `http://localhost:8000/study.html?we
 
 Smoke test (every language on the landing page, every week x language on the study page, walks all views, fails on console errors): `uv run --with playwright python scripts/smoke_test.py`. Run it after any change to `js/`, `css/`, HTML, or week data.
 
+CI: `.github/workflows/ci.yml` runs `python scripts/build.py`, fails if it changes any tracked or new file (stale generated files), then runs the smoke test with `BROWSER_CHANNEL=chrome`. Run `python scripts/build.py` and commit the result before pushing.
+
 ## Cache-busting
 `index.html` and `study.html` load `css/styles.css` and `js/*.js` with `?v=<hash>`. `python scripts/build.py` rewrites each hash from the file's content (via `scripts/stamp_versions.py`). Run it after any change to those files, and after any week or translation change (it also rebuilds `data/index*.json` and `s/`). Never edit `?v=` by hand.
 

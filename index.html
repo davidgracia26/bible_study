@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bible Study Guides</title>
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=26beb17b" />
   <meta name="description" content="Weekly Bible study discussion guides from the Ordinary Glory series." />
   <meta name="theme-color" content="#000000" />
   <meta property="og:type" content="website" />
@@ -50,9 +50,9 @@
     <div class="landing-empty" id="landing-loading">Loading studies&hellip;</div>
   </main>
 
-  <script src="js/i18n.js?v=6"></script>
-  <script src="js/qrcode.js?v=1"></script>
-  <script src="js/share.js?v=1"></script>
+  <script src="js/i18n.js?v=5efb2b88"></script>
+  <script src="js/qrcode.js?v=4c79be16"></script>
+  <script src="js/share.js?v=897156e5"></script>
   <script>
     (async function () {
       await I18N.init();
@@ -149,6 +149,23 @@
         renderList('');
       });
 
+      // data/index[.<lang>].json (built by scripts/build.py) holds every card's
+      // display fields, so the landing page makes one request instead of one per
+      // week. Returns null when the index is missing, stale (lacks a manifest
+      // week), or absent for the current language; the caller then falls back to
+      // reading each week's JSON.
+      async function loadFromIndex(entries) {
+        try {
+          const res = await fetch(I18N.localize('data/index.json'), { cache: 'no-cache' });
+          if (!res.ok) return null;
+          const byId = new Map(((await res.json()).weeks || []).map(w => [w.id, w]));
+          if (!entries.every(e => byId.has(e.id))) return null;
+          return entries.map(e => ({ ...byId.get(e.id), videoUrl: e.videoUrl }));
+        } catch (e) {
+          return null;
+        }
+      }
+
       // manifest.json only lists which weeks exist and their (language-
       // independent) video links. All translatable display fields (date,
       // series, title, subtitle) live solely in each week's own
@@ -165,7 +182,7 @@
             list.innerHTML = `<div class="landing-empty">${I18N.t('landingEmpty')}</div>`;
             return;
           }
-          const weeks = await Promise.all(entries.map(async entry => {
+          const weeks = await loadFromIndex(entries) || await Promise.all(entries.map(async entry => {
             const { data } = await I18N.loadWeekJSON(entry.id);
             const meta = data.meta || {};
             return {

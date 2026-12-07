@@ -92,8 +92,7 @@ async function loadWeek() {
     return;
   }
 
-  const requestedQ = parseInt(params.get('q'), 10);
-  initPage(usedFallback, requestedQ);
+  initPage(usedFallback, params);
 }
 
 function escapeHTML(s) {
@@ -144,7 +143,7 @@ function updatePageTitle(view) {
 /* ════════════════════════════════════════
    BUILD STATIC-ISH CHROME FROM DATA
 ════════════════════════════════════════ */
-function initPage(usedFallback, requestedQ) {
+function initPage(usedFallback, params) {
   document.getElementById('chrome-eyebrow').innerHTML = DATA.meta.eyebrow || '';
   document.getElementById('chrome-title').innerHTML =
     `${DATA.meta.title || ''} <span>${DATA.meta.titleHighlight || ''}</span>`;
@@ -171,15 +170,42 @@ function initPage(usedFallback, requestedQ) {
 
   if (usedFallback) showFallbackNotice();
 
-  const requestedIdx = Number.isInteger(requestedQ)
-    ? VIEWS.findIndex(v => v.type === 'question' && DATA.questions[v.qIndex].n === requestedQ)
-    : -1;
-  const summaryIdx = VIEWS.findIndex(v => v.type === 'summary');
-  current = requestedIdx !== -1 ? requestedIdx
-    : summaryIdx !== -1 ? summaryIdx
-    : VIEWS.findIndex(v => v.type === 'question');
+  current = viewIndexFromParams(params);
   render();
+  syncUrl(false);
 }
+
+/* ?q=<n> opens question n, ?v=<type> opens summary/passages/voices/prayer/
+   allquestions; anything else opens Summary (else Q1). */
+function viewIndexFromParams(params) {
+  const q = parseInt(params.get('q'), 10);
+  const byQ = Number.isInteger(q)
+    ? VIEWS.findIndex(v => v.type === 'question' && DATA.questions[v.qIndex].n === q)
+    : -1;
+  if (byQ !== -1) return byQ;
+  const byType = VIEWS.findIndex(v => v.type !== 'question' && v.type === params.get('v'));
+  if (byType !== -1) return byType;
+  const summaryIdx = VIEWS.findIndex(v => v.type === 'summary');
+  return summaryIdx !== -1 ? summaryIdx : VIEWS.findIndex(v => v.type === 'question');
+}
+
+/* Keep the address bar on the current view so refresh and Back behave. */
+function syncUrl(push) {
+  const view = VIEWS[current];
+  const url = new URL(location.href);
+  url.searchParams.delete('q');
+  url.searchParams.delete('v');
+  if (view.type === 'question') url.searchParams.set('q', DATA.questions[view.qIndex].n);
+  else url.searchParams.set('v', view.type);
+  if (url.href === location.href) return;
+  try { history[push ? 'pushState' : 'replaceState'](null, '', url); } catch (e) {}
+}
+
+window.addEventListener('popstate', () => {
+  if (!DATA) return;
+  current = viewIndexFromParams(new URLSearchParams(location.search));
+  render();
+});
 
 /* Translate the bits of chrome that are static HTML (not injected per-view). */
 function applyStaticStrings() {
@@ -320,7 +346,7 @@ function newTabHint() {
 }
 
 function stageHeading(text) {
-  return `<div class="q-num-large" role="heading" aria-level="2">${text}</div>`;
+  return `<div class="q-num-large" role="heading" aria-level="2" tabindex="-1">${text}</div>`;
 }
 
 function passagesHTML() {
@@ -405,7 +431,7 @@ function buildOverview() {
    same main panel (#q-stage) — no overlays.
 ════════════════════════════════════════ */
 let hasRendered = false;
-function render() {
+function render({ focusHeading = false } = {}) {
   const view = VIEWS[current];
   updatePageTitle(view);
   const stage = document.getElementById('q-stage');
@@ -431,7 +457,7 @@ function render() {
         <span class="clb-icon" aria-hidden="true">&#128279;</span> <span class="clb-label" role="status" aria-live="polite">${I18N.t('copyLink')}</span>
       </button>
     `;
-    totalEl.innerHTML = `<strong>Q${q.n}</strong> ${I18N.t('of')} ${DATA.questions.length}`;
+    totalEl.innerHTML = `<strong>Q${q.n}</strong> ${I18N.t('of')} ${DATA.questions.length}<span class="sr-only">: ${escapeHTML(plainText(q.text))}</span>`;
   } else {
     leftPanel.classList.add('hidden');
     stage.className = 'q-stage list-view';
@@ -512,12 +538,16 @@ function render() {
   }
   hasRendered = true;
 
-  /* Rebuilt controls drop keyboard focus; hand it back */
-  if (focusInDots) {
+  /* Rebuilt controls drop keyboard focus; hand it back. Keyboard shortcuts
+     and list picks land on the new heading so screen readers announce the view. */
+  const heading = stage.querySelector('.q-num-large');
+  if (focusHeading && heading) {
+    heading.focus({ preventScroll: true });
+  } else if (focusInDots) {
     const activeDot = dotsEl.querySelector('.q-dot.active');
     if (activeDot) activeDot.focus();
   } else if (focusInStage && !stage.contains(document.activeElement)) {
-    stage.focus();
+    (heading || stage).focus({ preventScroll: true });
   }
 }
 
@@ -622,20 +652,24 @@ function showCopyFeedback(btn) {
 /* ════════════════════════════════════════
    NAVIGATION
 ════════════════════════════════════════ */
+function showView(idx, opts) {
+  if (idx < 0 || idx >= VIEWS.length) return;
+  const changed = idx !== current;
+  current = idx;
+  render(opts);
+  if (changed) syncUrl(true);
+}
+
 function goToQuestion(i) {
   const qi = Math.max(0, Math.min(DATA.questions.length - 1, i));
-  const idx = VIEWS.findIndex(v => v.type === 'question' && v.qIndex === qi);
-  if (idx !== -1) current = idx;
-  render();
+  showView(VIEWS.findIndex(v => v.type === 'question' && v.qIndex === qi));
 }
-function nextQ() { current = Math.min(VIEWS.length - 1, current + 1); render(); }
-function prevQ() { current = Math.max(0, current - 1); render(); }
+function nextQ(opts) { showView(Math.min(VIEWS.length - 1, current + 1), opts); }
+function prevQ(opts) { showView(Math.max(0, current - 1), opts); }
 
 function jumpToSection(target) {
   if (target === 'summary' || target === 'passages' || target === 'voices' || target === 'prayer' || target === 'allquestions') {
-    const idx = VIEWS.findIndex(v => v.type === target);
-    if (idx !== -1) current = idx;
-    render();
+    showView(VIEWS.findIndex(v => v.type === target));
     return;
   }
   goToQuestion(SECTION_Q_START[Number(target)]);
@@ -679,6 +713,12 @@ function toggleMenu(force) {
 /* ════════════════════════════════════════
    KEYBOARD SHORTCUTS
 ════════════════════════════════════════ */
+function viewScrolls() {
+  const stage = document.getElementById('q-stage');
+  const page = document.scrollingElement;
+  return stage.scrollHeight > stage.clientHeight + 1 || page.scrollHeight > page.clientHeight + 1;
+}
+
 document.addEventListener('keydown', e => {
   if (!DATA || Share.isOpen()) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -688,8 +728,17 @@ document.addEventListener('keydown', e => {
     e.target.click();
     return;
   }
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextQ(); }
-  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   { e.preventDefault(); prevQ(); }
+  /* Left/Right always step. Up/Down/PageUp/PageDown step only when nothing
+     can scroll, so long views (Summary, Passages, All Questions) stay readable
+     by keyboard while presenter remotes still work on short views. */
+  const next = e.key === 'ArrowRight' || (!viewScrolls() && (e.key === 'ArrowDown' || e.key === 'PageDown'));
+  const prev = e.key === 'ArrowLeft'  || (!viewScrolls() && (e.key === 'ArrowUp'   || e.key === 'PageUp'));
+  if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key) && viewScrolls()) {
+    const stage = document.getElementById('q-stage');
+    if (!stage.contains(document.activeElement)) stage.focus({ preventScroll: true });
+  }
+  if (next) { e.preventDefault(); nextQ({ focusHeading: true }); }
+  if (prev) { e.preventDefault(); prevQ({ focusHeading: true }); }
   if (e.key === 'd' || e.key === 'D') { toggleTheme(); }
   if (e.key === 'Escape') toggleMenu(false);
 });

@@ -32,7 +32,7 @@ Follow `references/content-rules.md`. Save to `data/<week_id>/<week_id>.json`. V
 Append `{ "id": "<week_id>", "videoUrl": "<url>" }` to `weeks` in `data/manifest.json` (omit `videoUrl` if none). If the id exists, skip, but update `videoUrl` when the user gave a different one. Validate the JSON.
 
 ### 3b. Generate share page
-Run `python scripts/gen_share_pages.py`. It writes `s/<week_id>.html` (OG meta plus redirect) for every manifest week. Share links point at these pages.
+Run `python scripts/build.py`. It writes `s/<week_id>.html` (OG meta plus redirect) for every manifest week, `data/index*.json` (landing cards), and the `?v=` hashes in the HTML files. Share links point at these pages.
 
 ### 4. Translate to Spanish, then Burmese
 **Model gate:** translate only on **Gemini (Medium)**. Never translate on a Claude model. On any other model, stop before this step and ask the user to switch.
@@ -43,6 +43,8 @@ Follow `references/translation-rules.md`. One file at a time, validated with `py
 2. Burmese -> `data/<week_id>/<week_id>.my.json`
 
 Translate from the finished English file, never from the other translation.
+
+Run `python scripts/build.py` again so `data/index.<lang>.json` picks up the translated titles.
 
 ### 5. Verify
 - Compare key structure of all three files to the English file: same keys, `passages`/`scholars` ids, `n`/`section` values, question count, point count. Script it.

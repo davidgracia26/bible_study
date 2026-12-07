@@ -1,0 +1,95 @@
+{
+  "weeks": [
+    {
+      "id": "9_1_26",
+      "date": "1 de septiembre",
+      "series": "Gloria Cotidiana",
+      "title": "Amar como Dolly Parton",
+      "subtitle": "Dar, Acoger, Transformar"
+    },
+    {
+      "id": "9_8_26",
+      "date": "8 de septiembre",
+      "series": "Gloria Cotidiana",
+      "title": "Perderlo para encontrarlo",
+      "subtitle": "Biografías, Reglas y Rendición"
+    },
+    {
+      "id": "9_15_26",
+      "date": "15 de Septiembre",
+      "series": "Gloria Cotidiana",
+      "title": "Captar el ambiente",
+      "subtitle": "Atención, Estereotipos y Extraños"
+    },
+    {
+      "id": "9_22_26",
+      "date": "22 de Septiembre",
+      "series": "Gloria Cotidiana",
+      "title": "Huesos Secos, Sueños Audaces",
+      "subtitle": "Atención, Identidad e Imaginación"
+    },
+    {
+      "id": "9_29_26",
+      "date": "29 de septiembre",
+      "series": "Gloria Ordinaria",
+      "title": "Sigue a Jesús a Tu Propia Manera",
+      "subtitle": "Autenticidad, Fruto y Reconciliación"
+    },
+    {
+      "id": "10_4_26",
+      "date": "4 de octubre",
+      "series": "Gloria Cotidiana",
+      "title": "El Cielo en la Tierra",
+      "subtitle": "Imaginando el Cielo"
+    },
+    {
+      "id": "10_13_26",
+      "date": "13 de octubre",
+      "series": "Gloria Cotidiana",
+      "title": "El Cielo en la Tierra",
+      "subtitle": "Un Corazón y una Mente Puestos en lo Alto"
+    },
+    {
+      "id": "10_20_26",
+      "date": "20 de octubre",
+      "series": "Gloria Cotidiana",
+      "title": "El Cielo en la Tierra",
+      "subtitle": "El Amor, el Ingrediente Activo"
+    },
+    {
+      "id": "10_27_26",
+      "date": "27 de octubre",
+      "series": "Gloria Cotidiana",
+      "title": "El Cielo en la Tierra",
+      "subtitle": "El Cuerpo que Dios se Niega a Abandonar"
+    },
+    {
+      "id": "11_10_26",
+      "date": "10 de noviembre",
+      "series": "Gloria Cotidiana",
+      "title": "El Cielo en la Tierra",
+      "subtitle": "Un Lugar de Reencuentro"
+    },
+    {
+      "id": "11_17_26",
+      "date": "17 de noviembre",
+      "series": "Gloria Cotidiana",
+      "title": "El Cielo Es",
+      "subtitle": "un Día Completamente Nuevo"
+    },
+    {
+      "id": "11_24_26",
+      "date": "24 de noviembre",
+      "series": "Gloria Cotidiana",
+      "title": "Dios No Te Quiere",
+      "subtitle": "en el Infierno"
+    },
+    {
+      "id": "12_8_26",
+      "date": "8 de diciembre",
+      "series": "Gloria Cotidiana",
+      "title": "Haciendo Espacio",
+      "subtitle": "para la Paz"
+    }
+  ]
+}

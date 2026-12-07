@@ -58,7 +58,9 @@ const I18N = (function () {
 
   function set(code) {
     try { localStorage.setItem('bs-lang', code); } catch (e) {}
-    location.reload();
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    location.replace(url);
   }
 
   /* Given a base data URL like "data/9_8_26/9_8_26.json", returns the

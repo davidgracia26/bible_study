@@ -18,7 +18,7 @@
   --left-w:    38%;
   --base-font: 16px;
   --font-mult: 1;
-  --dot:       #b9c2cf;
+  --dot:       #7b8899;
 
   /* semantic tokens */
   --bg-body:         var(--cream);
@@ -53,7 +53,7 @@
   --sp-scholar-border: rgba(232,117,23,.3);
   --sp-scholar-quote: #cdd9e5;
   --sp-scholar-attr:  var(--gold2);
-  --dot:             #4a4a4a;
+  --dot:             #6b6b6b;
 
   /* override nav so it stays readable */
   --navy:  #000000;
@@ -1165,6 +1165,16 @@ body.study-error .video-link { display: none; }
 }
 .skip-link:focus { top: 8px; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-#q-stage:focus { outline: none; }
+#q-stage:focus, .q-num-large:focus { outline: none; }
 button.q-dot { border: 0; }
 .q-dot:focus-visible { border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .q-dot.active { transform: none; box-shadow: 0 0 0 2px var(--gold); }
+}
